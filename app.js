@@ -682,37 +682,28 @@ function updatePlayer() {
     return;
   }
   
-  // 2. 移動の物理計算
-  let moveX = 0;
-  let moveZ = 0;
+  // 2. 移動の物理計算 (左右キーで旋回、上下キーで前進・後退するマリオカート型操作)
+  // 左右で体の向き（アングル）を変更
+  if (state.keys.left) {
+    p.angle += 0.045; // 旋回スピード
+  }
+  if (state.keys.right) {
+    p.angle -= 0.045;
+  }
   
-  if (state.keys.forward) moveZ -= 1.0;
-  if (state.keys.backward) moveZ += 1.0;
-  if (state.keys.left) moveX -= 1.0;
-  if (state.keys.right) moveX += 1.0;
-  
-  // 斜め移動時の速度の正規化
-  const len = Math.hypot(moveX, moveZ);
-  if (len > 0.01) {
-    const dx = moveX / len;
-    const dz = moveZ / len;
-    
-    p.vx += dx * p.accel;
-    p.vz += dz * p.accel;
-    
-    // 進行方向に向ける
-    p.angle = Math.atan2(dx, dz);
+  // 上下でスピードの加速・減速
+  if (state.keys.forward) {
+    p.speed = Math.min(p.maxSpeed, p.speed + p.accel);
+  } else if (state.keys.backward) {
+    p.speed = Math.max(-p.maxSpeed * 0.5, p.speed - p.accel * 0.8);
   } else {
-    p.vx *= p.decel;
-    p.vz *= p.decel;
+    p.speed *= p.decel; // 摩擦減速
+    if (Math.abs(p.speed) < 0.01) p.speed = 0;
   }
   
-  // 速度制限
-  const speed = Math.hypot(p.vx, p.vz);
-  if (speed > p.maxSpeed) {
-    p.vx = (p.vx / speed) * p.maxSpeed;
-    p.vz = (p.vz / speed) * p.maxSpeed;
-  }
+  // 速度から実際の移動ベクトルを計算
+  p.vx = Math.sin(p.angle) * p.speed;
+  p.vz = Math.cos(p.angle) * p.speed;
   
   p.x += p.vx;
   p.z += p.vz;
@@ -729,7 +720,7 @@ function updatePlayer() {
   k.rotation.y = p.angle;
   
   // 足の歩行アニメーション
-  if (speed > 0.05) {
+  if (Math.abs(p.speed) > 0.05) {
     k.children[3].rotation.x = Math.sin(performance.now() * 0.012) * 0.5; // 左足
     k.children[4].rotation.x = -Math.sin(performance.now() * 0.012) * 0.5; // 右足
   } else {
@@ -795,14 +786,15 @@ function updateCamera() {
   if (!state.player) return;
   const p = state.playerPhysics;
   
-  // プレイヤーの背後から追従する三人称カメラ
-  const backX = p.x - Math.sin(p.angle) * 15;
-  const backZ = p.z - Math.cos(p.angle) * 15;
+  // プレイヤーの背後から追従する三人称カメラ (旋回にスムーズに追従)
+  const backX = p.x - Math.sin(p.angle) * 13.5;
+  const backZ = p.z - Math.cos(p.angle) * 13.5;
   
-  const targetPos = new THREE.Vector3(backX, 10, backZ);
-  state.camera.position.lerp(targetPos, 0.08);
+  const targetPos = new THREE.Vector3(backX, 8.0, backZ);
+  state.camera.position.lerp(targetPos, 0.08); // 補間
   
-  const lookTarget = new THREE.Vector3(p.x, p.y + 1.2, p.z);
+  // プレイヤーの少し頭上を見つめる
+  const lookTarget = new THREE.Vector3(p.x, p.y + 1.4, p.z);
   state.camera.lookAt(lookTarget);
 }
 
