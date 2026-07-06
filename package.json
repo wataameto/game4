@@ -1,0 +1,11 @@
+{
+  "name": "game4",
+  "version": "1.0.0",
+  "description": "game4 project template",
+  "main": "app.js",
+  "scripts": {
+    "start": "npx -y http-server -p 8084"
+  },
+  "author": "",
+  "license": "ISC"
+}
